@@ -60,7 +60,7 @@ jobs:
       - name: Ícone e ecrã inicial
         run: >
           npx capacitor-assets generate --android
-          --iconBackgroundColor '#c8371e' --iconBackgroundColorDark '#c8371e'
+          --iconBackgroundColor '#1f5a3a' --iconBackgroundColorDark '#1f5a3a'
           --splashBackgroundColor '#e7e4df' --splashBackgroundColorDark '#171513'
 
       - name: Copiar a app para o projeto Android
