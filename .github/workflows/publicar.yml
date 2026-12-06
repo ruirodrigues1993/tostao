@@ -1,0 +1,104 @@
+# Publica o Tostão: site no GitHub Pages + ficheiro APK para Android numa "Release".
+# Corre sozinho a cada alteração no ramo main (ou à mão em Actions > Publicar Tostão > Run workflow).
+name: Publicar Tostão
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # criar a Release com o APK
+  pages: write      # publicar o site
+  id-token: write   # exigido pelo GitHub Pages
+
+concurrency:
+  group: publicar-tostao
+  cancel-in-progress: true
+
+jobs:
+  site:
+    name: Site (GitHub Pages)
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  apk:
+    name: APK (Android)
+    runs-on: ubuntu-latest
+    env:
+      KS_B64: ${{ secrets.TOSTAO_KEYSTORE_B64 }}
+      KS_PASS: ${{ secrets.TOSTAO_KEYSTORE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Criar projeto Android
+        run: npx cap add android
+
+      - name: Ícone e ecrã inicial
+        run: >
+          npx capacitor-assets generate --android
+          --iconBackgroundColor '#c8371e' --iconBackgroundColorDark '#c8371e'
+          --splashBackgroundColor '#e7e4df' --splashBackgroundColorDark '#171513'
+
+      - name: Copiar a app para o projeto Android
+        run: npx cap sync android
+
+      - name: Número de versão
+        run: |
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          grep -E "versionCode|versionName" android/app/build.gradle
+
+      - name: Compilar
+        working-directory: android
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Assinar o APK
+        run: |
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ]; then
+            echo "$KS_B64" | base64 -d > release.keystore
+            echo "NOTE=Assinado com a chave permanente do Tostão — as atualizações instalam-se por cima, sem perder dados." >> "$GITHUB_ENV"
+          else
+            echo "::warning::Sem os segredos TOSTAO_KEYSTORE_B64 / TOSTAO_KEYSTORE_PASSWORD: a usar uma chave temporária."
+            KS_PASS="temporaria-$(openssl rand -hex 8)"
+            keytool -genkeypair -keystore release.keystore -alias tostao -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$KS_PASS" -keypass "$KS_PASS" -dname "CN=Tostao"
+            echo "NOTE=ATENÇÃO: assinado com uma chave temporária. Para atualizar será preciso fazer cópia de segurança, desinstalar e reinstalar." >> "$GITHUB_ENV"
+          fi
+          "$BT/zipalign" -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          "$BT/apksigner" sign --ks release.keystore --ks-pass env:KS_PASS --out Tostao.apk aligned.apk
+          "$BT/apksigner" verify --print-certs Tostao.apk
+          rm -f release.keystore
+        env:
+          KS_PASS: ${{ secrets.TOSTAO_KEYSTORE_PASSWORD }}
+
+      - name: Publicar a Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.0.${{ github.run_number }}" Tostao.apk \
+            --title "Tostão 1.0.${{ github.run_number }}" \
+            --notes "Ficheiro para instalar no Android: Tostao.apk. ${NOTE}"
