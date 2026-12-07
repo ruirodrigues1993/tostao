@@ -54,6 +54,7 @@ main{max-width:720px;margin:0 auto;padding:12px max(4vw,16px) calc(110px + env(s
 <header>
   <h1 id="ttl">Tostão</h1>
   <span id="sync" title=""><i></i><span id="syncT">…</span></span>
+  <button id="helpBtn" class="ghost" style="width:44px;padding:0;font-weight:800;font-size:18px;border:1px solid var(--line);border-radius:50%;height:40px;min-height:40px;width:40px" aria-label="Ajuda">?</button>
   <select id="yearSel" aria-label="Ano"></select>
 </header>
 
@@ -116,6 +117,8 @@ td input{min-height:36px;width:76px;padding:4px 6px;text-align:right}
 .item small{color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{flex:1;border:0;border-radius:0}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.help details{border-bottom:1px solid var(--line);padding:4px 0}.help summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;font-weight:700;list-style:none}.help summary::-webkit-details-marker{display:none}
+.help summary b{flex:none;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:14px}.help p,.help li{margin:6px 0;font-size:15px}.help ul{padding-left:20px;margin:4px 0 10px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:30;font-size:14px;max-width:90vw}
 </style>
 
@@ -148,7 +151,25 @@ const DEP={single:21.43,singleDeps:34.29,married1:42.86};
 const MEAL_LIMIT=[[2026,6.15],[2027,6.3],[2028,6.45],[2029,6.6]];
 const COUNTIES={'Porto':[24,6],'Arcos de Valdevez':[11,7]};
 
-const T={pt:{app:'Tostão',home:'Início',list:'Despesas',panel:'Painel',reneg:'Renegociar',more:'Mais',
+const T={pt:{help:'Ajuda',goTo:'Ir para',firstTitle:'Bem-vindo ao Tostão!',firstTxt:'Antes de começar, veja o guia de 2 minutos: explica o que preencher e por que ordem. Pode voltar a ele a qualquer momento no botão ? no topo.',firstBtn:'Ver o guia passo a passo',firstHide:'Agora não',
+helpTitle:'Como usar o Tostão, passo a passo',helpIntro:'Os passos 1 a 3 fazem-se uma vez. Os passos 4 e 5 são o dia a dia. Toque num passo para o abrir.',
+helpSteps:[
+['Escolha o idioma e o ano','<p>Em <b>Mais → Idioma</b> escolha Português ou English. O ano escolhe-se no canto superior direito (a partir de 2026).</p>','more'],
+['Preencha o Painel (uma vez)','<p>No separador <b>Painel</b>, em <b>Rendimentos e perfil fiscal</b>:</p><ul><li><b>Salário bruto mensal</b> — o valor antes de descontos, como no recibo.</li><li><b>N.º de salários</b> — normalmente 14.</li><li><b>Situação familiar</b> e <b>N.º de dependentes</b>.</li><li><b>Taxa de Segurança Social</b> — normalmente 0,11 (11%).</li><li><b>Pensão</b> — só se receber; senão deixe 0.</li></ul><p>Em <b>Subsídio de alimentação</b>: o valor por dia, se é pago em dinheiro ou cartão, o concelho onde trabalha (feriado municipal), se tem o Carnaval e outro dia dado pela empresa, e o valor de um dia extra.</p><p>O Tostão calcula logo o <b>salário líquido</b>.</p>','panel'],
+['Defina a poupança e o fundo de emergência','<p>Ainda no <b>Painel</b>:</p><ul><li><b>% a poupar</b> — por exemplo 0,2 para 20%. O Tostão mostra quanto deve transferir no dia do pagamento.</li><li><b>Fundo de emergência</b> — quantos meses quer cobrir (6 é o habitual), as despesas mensais estimadas e quanto já tem guardado.</li></ul>','panel'],
+['Registe cada despesa','<p>Toque no botão vermelho <b>+</b>. Escreva o valor com cêntimos (ex.: <b>12,50</b>), escolha a categoria, confirme a data e, se quiser, uma nota. Toque em <b>Guardar</b>.</p><p>Para corrigir ou apagar, toque na despesa em <b>Despesas</b>.</p>','list'],
+['No fim de cada mês','<p>No <b>Painel → Acompanhamento mensal</b>, escreva em <b>Poupado</b> quanto transferiu para a poupança nesse mês.</p><p>Em <b>Dias e subsídio</b>, escreva os dias de <b>férias/faltas</b> e os <b>dias extra</b> — o subsídio de alimentação e os extras são recalculados.</p><p>A tabela mostra, mês a mês, o rendimento, o poupado, as despesas, o saldo e a taxa de poupança, com o total do ano.</p>','panel'],
+['Acompanhe no Início','<p>O <b>Início</b> mostra o saldo do mês, o rendimento, o poupado e as despesas, o objetivo de poupança e os gastos por categoria. Use as setas ‹ › para mudar de mês.</p>','home'],
+['Uma vez por ano: renegociar','<p>Em <b>Renegociar</b>, para cada contrato (seguros, eletricidade, internet…) escreva o custo atual e, depois de negociar, o novo custo. O Tostão soma quanto poupa por ano.</p>','reneg'],
+['Uma vez por mês: cópia de segurança','<p>Em <b>Mais → Cópia de segurança</b> toque em <b>Fazer cópia de segurança</b> e guarde o ficheiro (email, Drive, WhatsApp para si). Em <b>Exportar para Excel</b> tem tudo numa folha de cálculo.</p>','more']],
+faqTitle:'Perguntas frequentes',
+helpFaq:[
+['Onde ficam os meus dados?','Só neste telemóvel. Não vão para nenhum servidor e mais ninguém os vê — nem quem lhe enviou a app.'],
+['Mudei de telemóvel ou apaguei a app. Perdi tudo?','Só se não tiver cópia de segurança. No telemóvel novo, instale o Tostão e use Mais → Restaurar cópia com o último ficheiro que guardou.'],
+['Como escrevo cêntimos?','Com vírgula ou ponto: 12,50 ou 12.50. Até duas casas decimais.'],
+['O salário líquido está certo?','É uma estimativa com as tabelas de retenção de IRS de 2026 (Portugal continental). O valor exato é o do seu recibo de vencimento.'],
+['Posso criar as minhas categorias?','Sim, em Mais → Categorias. As que criar podem ser apagadas.'],
+['Funciona sem internet?','Sim, depois de aberto a primeira vez.']],app:'Tostão',home:'Início',list:'Despesas',panel:'Painel',reneg:'Renegociar',more:'Mais',
 balance:'Saldo no fim do mês',income:'Rendimento',saved:'Poupado',spent:'Despesas',goal:'Objetivo de poupança',byCat:'Por categoria',fixed:'fixa',recent:'Últimas despesas',
 noExp:'Ainda sem despesas neste mês. Toque em + para adicionar.',addExp:'Nova despesa',editExp:'Editar despesa',amount:'Valor (€)',category:'Categoria',date:'Data',note:'Nota (opcional)',
 save:'Guardar',cancel:'Cancelar',del:'Apagar',confirmDel:'Toque outra vez para apagar',search:'Procurar nota ou categoria',total:'Total',
@@ -172,7 +193,25 @@ estNote:'Estimativa a partir das tabelas de retenção na fonte; não substitui 
 backup:'Fazer cópia de segurança',restore:'Restaurar cópia',backupTitle:'Cópia de segurança',backupTxt:'Guarda todos os seus dados num ficheiro (.json). Envie-o para si por email ou guarde-o na nuvem. Para recuperar, use "Restaurar cópia" — substitui os dados atuais deste telemóvel.',restoreConfirm:'Toque outra vez para substituir os dados atuais',restored:'Cópia restaurada',badFile:'Este ficheiro não é uma cópia do Tostão.',backupDue:'Já passou mais de um mês desde a última cópia de segurança.',lastBackup:'Última cópia',never:'nunca',
 months:['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'],mshort:['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'],
 saveErr:'Não foi possível guardar. Tente outra vez.',full:'Espaço cheio — apague movimentos antigos.',invalid:'Indique um valor maior que 0.',minYear:'O Tostão conta a partir de 1 de janeiro de 2026.'},
-en:{app:'Tostão',home:'Home',list:'Expenses',panel:'Panel',reneg:'Renegotiate',more:'More',
+en:{help:'Help',goTo:'Go to',firstTitle:'Welcome to Tostão!',firstTxt:'Before you start, take the 2-minute guide: it explains what to fill in and in which order. You can come back to it any time with the ? button at the top.',firstBtn:'See the step-by-step guide',firstHide:'Not now',
+helpTitle:'How to use Tostão, step by step',helpIntro:'Steps 1 to 3 are done once. Steps 4 and 5 are day to day. Tap a step to open it.',
+helpSteps:[
+['Choose language and year','<p>In <b>More → Language</b> choose Português or English. Pick the year at the top right (from 2026).</p>','more'],
+['Fill in the Panel (once)','<p>In the <b>Panel</b> tab, under <b>Income and tax profile</b>:</p><ul><li><b>Gross monthly salary</b> — before deductions, as on your payslip.</li><li><b>Salaries per year</b> — usually 14.</li><li><b>Household</b> and <b>Dependants</b>.</li><li><b>Social Security rate</b> — usually 0.11 (11%).</li><li><b>Pension</b> — only if you receive one; otherwise leave 0.</li></ul><p>Under <b>Meal allowance</b>: the amount per day, whether it is paid in cash or on a card, the municipality where you work (local holiday), whether you get Carnival and another day off from the company, and the value of an extra day.</p><p>Tostão then calculates your <b>net salary</b>.</p>','panel'],
+['Set savings and emergency fund','<p>Still in the <b>Panel</b>:</p><ul><li><b>% to save</b> — e.g. 0.2 for 20%. Tostão shows how much to transfer on payday.</li><li><b>Emergency fund</b> — how many months to cover (6 is typical), estimated monthly expenses and how much you already have.</li></ul>','panel'],
+['Log every expense','<p>Tap the red <b>+</b> button. Type the amount with cents (e.g. <b>12.50</b>), pick the category, check the date and add a note if you like. Tap <b>Save</b>.</p><p>To fix or delete one, tap it in <b>Expenses</b>.</p>','list'],
+['At the end of each month','<p>In <b>Panel → Monthly tracking</b>, enter under <b>Saved</b> how much you moved to savings that month.</p><p>Under <b>Days and allowance</b>, enter <b>holiday/absence</b> days and <b>extra days</b> — meal allowance and extras are recalculated.</p><p>The table shows income, saved, expenses, balance and savings rate month by month, with the year total.</p>','panel'],
+['Follow it on Home','<p><b>Home</b> shows the month balance, income, saved and expenses, the savings goal and spending by category. Use the ‹ › arrows to change month.</p>','home'],
+['Once a year: renegotiate','<p>In <b>Renegotiate</b>, for each contract (insurance, electricity, internet…) enter the current cost and, after negotiating, the new cost. Tostão adds up the yearly saving.</p>','reneg'],
+['Once a month: backup','<p>In <b>More → Backup</b> tap <b>Make a backup</b> and keep the file (email, Drive, WhatsApp to yourself). <b>Export to Excel</b> gives you everything in a spreadsheet.</p>','more']],
+faqTitle:'Frequently asked questions',
+helpFaq:[
+['Where is my data kept?','Only on this phone. It goes to no server and nobody else sees it — not even whoever sent you the app.'],
+['I changed phone or deleted the app. Did I lose everything?','Only if you have no backup. On the new phone, install Tostão and use More → Restore backup with the last file you saved.'],
+['How do I type cents?','With a comma or a dot: 12,50 or 12.50. Up to two decimals.'],
+['Is the net salary exact?','It is an estimate using the 2026 IRS withholding tables (mainland Portugal). The exact value is on your payslip.'],
+['Can I create my own categories?','Yes, in More → Categories. The ones you create can be deleted.'],
+['Does it work offline?','Yes, after it has been opened once.']],app:'Tostão',home:'Home',list:'Expenses',panel:'Panel',reneg:'Renegotiate',more:'More',
 balance:'Balance at month end',income:'Income',saved:'Saved',spent:'Expenses',goal:'Savings goal',byCat:'By category',fixed:'fixed',recent:'Latest expenses',
 noExp:'No expenses this month yet. Tap + to add one.',addExp:'New expense',editExp:'Edit expense',amount:'Amount (€)',category:'Category',date:'Date',note:'Note (optional)',
 save:'Save',cancel:'Cancel',del:'Delete',confirmDel:'Tap again to delete',search:'Search note or category',total:'Total',
@@ -266,16 +305,16 @@ const FIRST_YEAR=2026;
 function fillYears(){if(!(S.year>=FIRST_YEAR))S.year=FIRST_YEAR;const last=Math.max(new Date().getFullYear()+1,S.year),ys=[];for(let y=FIRST_YEAR;y<=last;y++)ys.push(y);$('#yearSel').innerHTML=[...ys].sort().map(y=>`<option ${y===S.year?'selected':''}>${y}</option>`).join('')}
 function render(){document.documentElement.lang=S.lang;$('#ttl').textContent=t('app');document.title=t('app');setSync(mode);
  $('#tabs').innerHTML=['home','list','panel','reneg','more'].map(k=>`<button data-tab="${k}" ${k===tab?'aria-current="page"':''}><svg viewBox="0 0 24 24">${ICON[k]}</svg>${t(k)}</button>`).join('');
- $('#fab').style.display=(tab==='home'||tab==='list')?'':'none';$('#fab').setAttribute('aria-label',t('addExp'));
+ $('#fab').style.display=(tab==='home'||tab==='list')?'':'none';$('#fab').setAttribute('aria-label',t('addExp'));$('#helpBtn').setAttribute('aria-label',t('help'));$('#helpBtn').style.background=tab==='help'?'var(--ink)':'';$('#helpBtn').style.color=tab==='help'?'var(--bg)':'';
  const v=$('#view'),keep=document.activeElement&&document.activeElement.id;
- v.innerHTML=(backupDue()?`<div class="warn">${esc(t('backupDue'))} <button data-act="backup" style="min-height:36px;margin-top:6px">${t('backup')}</button></div>`:'')+({home:vHome,list:vList,panel:vPanel,reneg:vReneg,more:vMore}[tab])();
+ v.innerHTML=(backupDue()?`<div class="warn">${esc(t('backupDue'))} <button data-act="backup" style="min-height:36px;margin-top:6px">${t('backup')}</button></div>`:'')+({home:vHome,list:vList,panel:vPanel,reneg:vReneg,more:vMore,help:vHelp}[tab])();
  if(tab==='panel')panelOut();
  if(keep&&document.getElementById(keep)&&keep==='q'){const el=document.getElementById(keep);el.focus();el.setSelectionRange(el.value.length,el.value.length)}}
 const mnav=()=>`<div class="mnav"><button data-act="pm" aria-label="‹">‹</button><b>${esc(t('months')[curM])} ${S.year}</b><button data-act="nm" aria-label="›">›</button></div>`;
 function vHome(){const c=calc(),r=c.rows[curM],mine=EXP.filter(e=>e.m===curM+1),by={};mine.forEach(e=>by[e.cat]=(by[e.cat]||0)+num(e.amount));
  const cats=Object.entries(by).sort((a,b)=>b[1]-a[1]),mx=cats.length?cats[0][1]:1,fx=new Set(allCats().filter(x=>x.fixed).map(x=>x.id));
  const gp=c.goal?Math.min(1,r.saved/c.goal):0;
- return mnav()+`<section class="card hero"><div><div class="muted small">${t('balance')}</div><div class="big num" style="color:${r.bal<0?'var(--acc)':'inherit'}">${eur(r.bal)}</div></div>
+ return (S.helpSeen?'':`<section class="card" style="border-color:var(--acc)"><h3>${t('firstTitle')}</h3><p class="small muted" style="margin:6px 0 12px">${t('firstTxt')}</p><div class="row2"><button class="pri" data-act="openHelp">${t('firstBtn')}</button><button data-act="hideFirst">${t('firstHide')}</button></div></section>`)+mnav()+`<section class="card hero"><div><div class="muted small">${t('balance')}</div><div class="big num" style="color:${r.bal<0?'var(--acc)':'inherit'}">${eur(r.bal)}</div></div>
  <div class="trio"><div><span>${t('income')}</span><b class="num">${eur(r.inc)}</b></div><div><span>${t('saved')}</span><b class="num">${eur(r.saved)}</b></div><div><span>${t('spent')}</span><b class="num">${eur(r.spent)}</b></div></div>
  <div><div class="kv" style="border:0;padding:0 0 6px"><span class="small muted">${t('goal')} · ${pct(num(S.panel.savePct))}</span><span class="small num">${eur(r.saved)} / ${eur(c.goal)}</span></div><div class="meter ${gp>=1?'ok':''}"><i style="width:${gp*100}%"></i></div></div></section>
  <section class="card"><h3>${t('byCat')}</h3>${cats.length?`<div class="bars">${cats.map(([k,v])=>`<div class="brow ${fx.has(k)?'fx':''}"><span>${esc(catName(k))}${fx.has(k)?`<span class="tag">${t('fixed')}</span>`:''}</span><b class="num">${eur(v)}</b><div class="meter"><i style="width:${v/mx*100}%"></i></div></div>`).join('')}</div>`:`<div class="empty">${t('noExp')}</div>`}</section>
@@ -313,6 +352,10 @@ function vReneg(){const L=S.reneg||[],tm=L.reduce((a,r)=>a+num(r.cur)-num(r.neg)
  <div class="grid" style="margin-top:4px"><label class="f"><span>${t('cur')}</span><input data-r="${esc(r.id)}" data-rf="cur" data-dec="2" inputmode="decimal" autocomplete="off" value="${inVal(r.cur)}" placeholder="0"></label><label class="f"><span>${t('neg')}</span><input data-r="${esc(r.id)}" data-rf="neg" data-dec="2" inputmode="decimal" autocomplete="off" value="${inVal(r.neg)}" placeholder="0"></label><label class="f"><span>${t('last')}</span><input data-r="${esc(r.id)}" data-rf="last" type="date" value="${esc(r.last)}"></label></div>
  <div class="kv wrap" style="border:0"><span class="small muted">${esc(rTip(r))}</span><span class="num small" data-rsave="${esc(r.id)}">${eur(num(r.cur)-num(r.neg))}${t('perM')} · ${eur((num(r.cur)-num(r.neg))*12)}${t('perY')}</span></div></section>`).join('')}
  <button data-act="radd" style="width:100%">+ ${t('add')}</button>`}
+function vHelp(){const H=t('helpSteps'),F=t('helpFaq');
+ return `<section class="card help"><h2>${t('helpTitle')}</h2><p class="small muted">${t('helpIntro')}</p>
+ ${H.map((st,i)=>`<details ${i===0?'open':''}><summary><b>${i+1}</b>${st[0]}</summary>${st[1]}${st[2]?`<button data-act="goto" data-to="${st[2]}" style="margin:4px 0 10px">${t('goTo')} ${t(st[2])} →</button>`:''}</details>`).join('')}</section>
+ <section class="card help"><h2>${t('faqTitle')}</h2>${F.map(q=>`<details><summary>${q[0]}</summary><p>${q[1]}</p></details>`).join('')}</section>`}
 function vMore(){return `<section class="card"><h2>${t('lang')}</h2><div class="seg" style="margin-top:10px"><button data-lang="pt" aria-pressed="${S.lang==='pt'}">Português</button><button data-lang="en" aria-pressed="${S.lang==='en'}">English</button></div></section>
  <section class="card"><h2>${t('export')}</h2><p class="small muted">${t('exportTxt')}</p><button class="pri" data-act="export" style="width:100%">${t('export')} (${S.year})</button></section>
  <section class="card"><h2>${t('backupTitle')}</h2><p class="small muted">${t('backupTxt')}</p><p class="small">${t('lastBackup')}: <b>${lastBackup()?esc(new Date(lastBackup()).toLocaleDateString(S.lang==='pt'?'pt-PT':'en-GB')):t('never')}</b></p><div class="row2"><button class="pri" data-act="backup">${t('backup')}</button><button data-act="restore" id="restoreBtn">${t('restore')}</button></div><input type="file" id="restoreFile" accept=".json,application/json" hidden></section>
@@ -341,6 +384,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&sheetE)closeSheet
 /* ---------- events ---------- */
 $('#fab').addEventListener('click',()=>openSheet());
 $('#yearSel').addEventListener('change',ev=>{S.year=+ev.target.value;persist();subscribeYear()});
+$('#helpBtn').addEventListener('click',()=>{tab=tab==='help'?'home':'help';render();scrollTo(0,0)});
 $('#tabs').addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;render();scrollTo(0,0)});
 $('#view').addEventListener('click',ev=>{const b=ev.target.closest('button,[data-edit]');if(!b)return;const a=b.dataset.act;
  if(b.dataset.edit){const e=EXP.find(x=>x.id===b.dataset.edit);if(e)openSheet(e);return}
@@ -350,6 +394,9 @@ $('#view').addEventListener('click',ev=>{const b=ev.target.closest('button,[data
  if(b.dataset.rdel){S.reneg=S.reneg.filter(r=>r.id!==b.dataset.rdel);persist();render()}
  if(a==='cadd'){const n=$('#newCat').value.trim().slice(0,40);if(n){S.customCats.push({id:'c'+uidGen(),name:n,fixed:false});persist();render()}}
  if(b.dataset.cdel){S.customCats=S.customCats.filter(c=>c.id!==b.dataset.cdel);persist();render()}
+ if(a==='openHelp'){S.helpSeen=true;persist();tab='help';render();scrollTo(0,0);return}
+ if(a==='hideFirst'){S.helpSeen=true;persist();render();return}
+ if(a==='goto'){tab=b.dataset.to;render();scrollTo(0,0);return}
  if(a==='export')doExport(b);
  if(a==='backup')doBackup();
  if(a==='restore'){if(restoreData){applyRestore();return}$('#restoreFile').click()}});
