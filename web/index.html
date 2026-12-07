@@ -171,7 +171,7 @@ taxWarn:y=>`As tabelas de IRS são de ${IRS_YEAR} e o ano escolhido é ${y} — 
 estNote:'Estimativa a partir das tabelas de retenção na fonte; não substitui o recibo de vencimento.',about:'Sobre os dados',aboutTxt:'Os seus dados ficam guardados só neste telemóvel, neste navegador — não vão para nenhum servidor e mais ninguém os vê. Se apagar os dados do navegador ou mudar de telemóvel, perde-os: faça cópias de segurança regularmente. Tabelas de IRS de 2026 (Portugal continental). O salário líquido é uma estimativa.',
 backup:'Fazer cópia de segurança',restore:'Restaurar cópia',backupTitle:'Cópia de segurança',backupTxt:'Guarda todos os seus dados num ficheiro (.json). Envie-o para si por email ou guarde-o na nuvem. Para recuperar, use "Restaurar cópia" — substitui os dados atuais deste telemóvel.',restoreConfirm:'Toque outra vez para substituir os dados atuais',restored:'Cópia restaurada',badFile:'Este ficheiro não é uma cópia do Tostão.',backupDue:'Já passou mais de um mês desde a última cópia de segurança.',lastBackup:'Última cópia',never:'nunca',
 months:['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'],mshort:['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'],
-saveErr:'Não foi possível guardar. Tente outra vez.',full:'Espaço cheio — apague movimentos antigos.',invalid:'Indique um valor maior que 0.'},
+saveErr:'Não foi possível guardar. Tente outra vez.',full:'Espaço cheio — apague movimentos antigos.',invalid:'Indique um valor maior que 0.',minYear:'O Tostão conta a partir de 1 de janeiro de 2026.'},
 en:{app:'Tostão',home:'Home',list:'Expenses',panel:'Panel',reneg:'Renegotiate',more:'More',
 balance:'Balance at month end',income:'Income',saved:'Saved',spent:'Expenses',goal:'Savings goal',byCat:'By category',fixed:'fixed',recent:'Latest expenses',
 noExp:'No expenses this month yet. Tap + to add one.',addExp:'New expense',editExp:'Edit expense',amount:'Amount (€)',category:'Category',date:'Date',note:'Note (optional)',
@@ -195,7 +195,7 @@ taxWarn:y=>`The IRS tables are for ${IRS_YEAR} and the selected year is ${y} —
 estNote:'Estimate from the withholding tables; it does not replace your payslip.',about:'About your data',aboutTxt:'Your data is stored only on this phone, in this browser — it goes to no server and nobody else sees it. If you clear browser data or change phones you lose it: make backups regularly. IRS tables for 2026 (mainland Portugal). Net salary is an estimate.',
 backup:'Make a backup',restore:'Restore backup',backupTitle:'Backup',backupTxt:'Saves all your data to a file (.json). Email it to yourself or keep it in the cloud. To recover, use "Restore backup" — it replaces the data currently on this phone.',restoreConfirm:'Tap again to replace the current data',restored:'Backup restored',badFile:'This file is not a Tostão backup.',backupDue:'It has been more than a month since your last backup.',lastBackup:'Last backup',never:'never',
 months:['January','February','March','April','May','June','July','August','September','October','November','December'],mshort:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
-saveErr:'Could not save. Please try again.',full:'Storage full — delete old transactions.',invalid:'Enter an amount above 0.'}};
+saveErr:'Could not save. Please try again.',full:'Storage full — delete old transactions.',invalid:'Enter an amount above 0.',minYear:'Tostão counts from 1 January 2026.'}};
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -207,7 +207,7 @@ const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
 const uidGen=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
-const DEFAULTS=()=>({lang:(navigator.language||'pt').toLowerCase().startsWith('pt')?'pt':'en',year:new Date().getFullYear(),
+const DEFAULTS=()=>({lang:(navigator.language||'pt').toLowerCase().startsWith('pt')?'pt':'en',year:Math.max(2026,new Date().getFullYear()),
  panel:{gross:0,n:14,house:'single',deps:0,ss:.11,pension:0,meal:0,mealPay:'cash',county:'Porto',cDay:'',cMonth:'',extraDay:0,extraMeal:'yes',carnaval:'no',oDay:'',oMonth:'',efMonths:6,efEst:0,efBal:0,savePct:.2},
  months:{},customCats:[],reneg:RENEG.map(r=>({id:r[0],key:r[0],last:'',cur:0,neg:0}))});
 
@@ -262,7 +262,8 @@ async function init(){
 
 /* ---------- UI ---------- */
 const ICON={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',panel:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',reneg:'<path d="M4 4v6h6M20 20v-6h-6M20 9A8 8 0 0 0 6 5.3L4 10m16 4-2 4.7A8 8 0 0 1 4 15"/>',more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'};
-function fillYears(){const y0=new Date().getFullYear(),ys=new Set([y0-2,y0-1,y0,y0+1,S.year]);$('#yearSel').innerHTML=[...ys].sort().map(y=>`<option ${y===S.year?'selected':''}>${y}</option>`).join('')}
+const FIRST_YEAR=2026;
+function fillYears(){if(!(S.year>=FIRST_YEAR))S.year=FIRST_YEAR;const last=Math.max(new Date().getFullYear()+1,S.year),ys=[];for(let y=FIRST_YEAR;y<=last;y++)ys.push(y);$('#yearSel').innerHTML=[...ys].sort().map(y=>`<option ${y===S.year?'selected':''}>${y}</option>`).join('')}
 function render(){document.documentElement.lang=S.lang;$('#ttl').textContent=t('app');document.title=t('app');setSync(mode);
  $('#tabs').innerHTML=['home','list','panel','reneg','more'].map(k=>`<button data-tab="${k}" ${k===tab?'aria-current="page"':''}><svg viewBox="0 0 24 24">${ICON[k]}</svg>${t(k)}</button>`).join('');
  $('#fab').style.display=(tab==='home'||tab==='list')?'':'none';$('#fab').setAttribute('aria-label',t('addExp'));
@@ -324,7 +325,7 @@ let sheetE=null,delArm=false;
 function openSheet(e){delArm=false;sheetE=e?{...e}:{id:uidGen(),date:(new Date().getFullYear()===S.year&&new Date().getMonth()===curM)?today():`${S.year}-${pad(curM+1)}-01`,amount:'',cat:'grocery',note:''};
  const s=$('#sheet');s.innerHTML=`<h2>${e?t('editExp'):t('addExp')}</h2><label class="f"><span>${t('amount')}</span><input id="sAmt" class="amt num" data-dec="2" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${e?esc(String(e.amount).replace('.',S.lang==='pt'?',':'.')):''}"></label>
  <div class="f"><span>${t('category')}</span><div class="chips" id="sCats">${allCats().map(c=>`<button type="button" data-cat="${esc(c.id)}" aria-pressed="${c.id===sheetE.cat}">${esc(c.name)}</button>`).join('')}</div></div>
- <div class="row2"><label class="f"><span>${t('date')}</span><input id="sDate" type="date" value="${esc(sheetE.date)}"></label><label class="f"><span>${t('note')}</span><input id="sNote" value="${esc(sheetE.note||'')}" maxlength="120"></label></div>
+ <div class="row2"><label class="f"><span>${t('date')}</span><input id="sDate" type="date" min="2026-01-01" value="${esc(sheetE.date)}"></label><label class="f"><span>${t('note')}</span><input id="sNote" value="${esc(sheetE.note||'')}" maxlength="120"></label></div>
  <p id="sErr" class="small" style="color:var(--acc);min-height:1em;margin:8px 0 0"></p>
  <div class="acts">${e?`<button id="sDel">${t('del')}</button>`:''}<button id="sCancel">${t('cancel')}</button><button id="sSave" class="pri">${t('save')}</button></div>`;
  $('#sheetbg').classList.add('open');setTimeout(()=>{if(!e)$('#sAmt').focus()},60)}
@@ -332,7 +333,7 @@ function closeSheet(){$('#sheetbg').classList.remove('open');sheetE=null}
 $('#sheetbg').addEventListener('click',ev=>{const b=ev.target.closest('button');if(ev.target.id==='sheetbg'||ev.target.closest('#sCancel'))return closeSheet();
  if(b&&b.dataset.cat){sheetE.cat=b.dataset.cat;document.querySelectorAll('#sCats button').forEach(x=>x.setAttribute('aria-pressed',x===b))}
  if(ev.target.closest('#sDel')){if(!delArm){delArm=true;$('#sDel').textContent=t('confirmDel');return}const id=sheetE.id;closeSheet();delExp(id)}
- if(ev.target.closest('#sSave')){const a=Math.round(num($('#sAmt').value)*100)/100,d=$('#sDate').value||today();if(!(a>0)){$('#sErr').textContent=t('invalid');return}
+ if(ev.target.closest('#sSave')){const a=Math.round(num($('#sAmt').value)*100)/100,d=$('#sDate').value||today();if(!(a>0)){$('#sErr').textContent=t('invalid');return}if(d<'2026-01-01'){$('#sErr').textContent=t('minYear');return}
   const [y,m]=d.split('-').map(Number),e={id:sheetE.id,amount:a,cat:sheetE.cat,note:$('#sNote').value.trim().slice(0,120),date:d,y,m,ts:sheetE.ts||Date.now()};closeSheet();
   if(y!==S.year){S.year=y;persist();fillYears();subscribeYear()}curM=m-1;putExp(e)}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&sheetE)closeSheet();if(ev.key==='Enter'&&sheetE&&ev.target.tagName==='INPUT')$('#sSave').click()});
@@ -343,7 +344,7 @@ $('#yearSel').addEventListener('change',ev=>{S.year=+ev.target.value;persist();s
 $('#tabs').addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;render();scrollTo(0,0)});
 $('#view').addEventListener('click',ev=>{const b=ev.target.closest('button,[data-edit]');if(!b)return;const a=b.dataset.act;
  if(b.dataset.edit){const e=EXP.find(x=>x.id===b.dataset.edit);if(e)openSheet(e);return}
- if(a==='pm'||a==='nm'){const d=a==='pm'?-1:1;curM+=d;if(curM<0||curM>11){curM=(curM+12)%12;S.year+=d;persist();fillYears();subscribeYear()}else render()}
+ if(a==='pm'||a==='nm'){const d=a==='pm'?-1:1;if(d<0&&curM===0&&S.year<=FIRST_YEAR)return;curM+=d;if(curM<0||curM>11){curM=(curM+12)%12;S.year+=d;persist();fillYears();subscribeYear()}else render()}
  if(b.dataset.lang){S.lang=b.dataset.lang;persist();render()}
  if(a==='radd'){S.reneg.push({id:uidGen(),name:t('newService'),last:'',cur:0,neg:0});persist();render()}
  if(b.dataset.rdel){S.reneg=S.reneg.filter(r=>r.id!==b.dataset.rdel);persist();render()}
