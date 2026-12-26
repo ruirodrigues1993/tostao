@@ -313,7 +313,7 @@ function subscribeYear(){if(mode==='local'||!db){EXP=localExp().filter(x=>x.y===
 function merge(saved){const d=DEFAULTS();const o={...d,...saved,panel:{...d.panel,...(saved.panel||{})}};if(!Array.isArray(o.reneg))o.reneg=d.reneg;if(!Array.isArray(o.customCats))o.customCats=[];if(!o.months||typeof o.months!=='object')o.months={};if(!Array.isArray(o.salChanges))o.salChanges=[];return o}
 async function init(){
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
- {let s={};try{s=JSON.parse(localStorage.getItem('contas.settings')||'{}')}catch(e){}S=merge(s);setSync('local');fillYears();subscribeYear();return}}
+ {let s={};try{s=JSON.parse(localStorage.getItem('contas.settings')||'{}')}catch(e){}S=merge(s);goToday();setSync('local');fillYears();subscribeYear();return}}
 
 /* ---------- UI ---------- */
 const ICON={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',panel:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',reneg:'<path d="M4 4v6h6M20 20v-6h-6M20 9A8 8 0 0 0 6 5.3L4 10m16 4-2 4.7A8 8 0 0 1 4 15"/>',more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'};
@@ -534,7 +534,12 @@ const SYNC={state:'',timer:null,busy:false,fileId:null,
   catch(e){this.busy=false;if(e&&e.auth){this.set('need')}else{this.set('err');if(interactive)toast(t('drvFail'))}}},
  async disconnect(){LS.set('contas.drive','0');LS.set('contas.gtok','null');this.fileId=null;
   try{if(NATIVE)await window.Capacitor.Plugins.SocialLogin.logout({provider:'google'})}catch(e){}this.set('');setSync('local');render()}};
-addEventListener('online',()=>SYNC.run(false));document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')SYNC.run(false)});
+addEventListener('online',()=>SYNC.run(false));// seguir o calendário real: abre no mês atual (antes de 2027 abre em janeiro de 2027) e muda quando o mês acaba
+let todayKey='';
+function goToday(){const d=new Date(),y=d.getFullYear();todayKey=`${y}-${d.getMonth()}`;if(y<FIRST_YEAR){S.year=FIRST_YEAR;curM=0}else{S.year=y;curM=d.getMonth()}}
+function checkNewMonth(){const d=new Date();if(`${d.getFullYear()}-${d.getMonth()}`!==todayKey){goToday();fillYears();subscribeYear()}}
+setInterval(checkNewMonth,60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkNewMonth();SYNC.run(false)}});
 fillYears();init();
 setTimeout(()=>SYNC.run(false),800);
 if(!NATIVE&&'serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
