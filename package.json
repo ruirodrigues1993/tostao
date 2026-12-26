@@ -2,7 +2,7 @@
   "name": "tostao",
   "version": "1.0.0",
   "private": true,
-  "description": "Tostão — registo pessoal de despesas e poupança",
+  "description": "Tost\u00e3o \u2014 registo pessoal de despesas e poupan\u00e7a",
   "license": "UNLICENSED",
   "devDependencies": {
     "@capacitor/android": "7.6.11",
@@ -10,6 +10,7 @@
     "@capacitor/cli": "7.6.11",
     "@capacitor/core": "7.6.11",
     "@capacitor/filesystem": "7.1.9",
-    "@capacitor/share": "7.0.4"
+    "@capacitor/share": "7.0.4",
+    "@capgo/capacitor-social-login": "7.20.0"
   }
 }
