@@ -69,6 +69,9 @@ jobs:
       - name: Início de sessão Google (Drive) no Android
         run: |
           cp android-extra/MainActivity.java android/app/src/main/java/pt/ruirodrigues1993/tostao/MainActivity.java
+          # androidx.browser 1.9.0 exige compileSdk 36; o projeto usa 35 -> fixar 1.8.0
+          printf '\nallprojects {\n  configurations.all {\n    resolutionStrategy { force "androidx.browser:browser:1.8.0" }\n  }\n}\n' >> android/build.gradle
+          tail -6 android/build.gradle
 
       - name: Número de versão
         run: |
